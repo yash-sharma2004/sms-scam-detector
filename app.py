@@ -42,6 +42,7 @@ model = pickle.load(open('model.pkl','rb'))
 
 st.title("Email/SMS Spam Classifier")
 
+
 input_sms = st.text_area("Enter the message")
 
 if st.button('Predict'):
@@ -57,3 +58,5 @@ if st.button('Predict'):
         st.header("Spam")
     else:
         st.header("Not Spam")
+
+
