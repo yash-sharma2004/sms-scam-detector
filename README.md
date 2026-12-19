@@ -1,80 +1,81 @@
-# Email/SMS Spam Classifier
+# SMS Scam Detector
 
-A small Streamlit app that takes a message or email and predicts whether it's spam or not. The model was trained in a Jupyter notebook using scikit-learn and NLTK.
+A Streamlit app that classifies SMS messages and emails as spam or not spam. It includes a main prediction page, a testing dashboard for checking real messages against actual labels, and the notebook used to train the model.
 
-## What it does
+## Features
 
-- Cleans incoming text by lowercasing, tokenizing, keeping alphanumeric tokens, removing English stopwords and punctuation, and stemming with `PorterStemmer`.
-- Converts the cleaned text into a 3,000-feature TF-IDF vector using `vectorizer.pkl`.
-- Predicts "Spam" or "Not Spam" in a basic Streamlit UI (`app.py`).
-- Includes `sms-spam-detection.ipynb` for data cleaning, EDA, preprocessing, and comparing models (Naive Bayes variants, SVC, KNN, decision tree, logistic regression, random forest, AdaBoost, bagging, extra trees, gradient boosting, XGBoost, plus soft voting and stacking).
+- Main classifier page (`app.py`) that cleans text (lowercasing, tokenizing, keeping alphanumeric tokens, removing English stopwords and punctuation, Porter stemming), runs it through a 3,000-feature TF-IDF vectorizer, and predicts Spam or Not Spam.
+- Testing dashboard (`pages/Testing_Dashboard.py`) where you can test new messages, see prediction confidence, record the actual label, and track accuracy, precision, recall, F1 score, and a confusion matrix during your session.
+- CSV export of your saved test history (`sms_testing_report.csv`) from the dashboard.
+- Training notebook (`sms-spam-detection.ipynb`) covering data cleaning, EDA, text preprocessing, and comparisons across Naive Bayes variants, SVC, KNN, decision tree, logistic regression, random forest, AdaBoost, bagging, extra trees, gradient boosting, XGBoost, soft voting, and stacking.
 
 ## Tech stack
 
-Python, Streamlit, NLTK, and scikit-learn for the app. The notebook also imports pandas, NumPy, matplotlib, seaborn, wordcloud, and xgboost.
+Python, Streamlit, scikit-learn, and NLTK for the app (`joblib` is also in `requirements.txt`, and `pages/Testing_Dashboard.py` uses pandas and NumPy). The notebook adds matplotlib, seaborn, wordcloud, and xgboost.
 
-The dataset in `data/spam.csv` has 5,572 messages in `latin-1` encoding. After dropping three mostly empty columns and 403 duplicate rows, 5,169 messages remain (4,516 ham, 653 spam).
+The dataset (`data/spam.csv`) is `latin-1` encoded and starts with 5,572 messages. After dropping three mostly empty columns and 403 duplicates, 5,169 remain (4,516 ham, 653 spam). On the notebook's 80/20 split (`random_state=2`), the `MultinomialNB` model hit 97.1% accuracy and 1.0 precision.
 
 ## Project structure
 
 ```text
-sms scam detector/
-├── app.py                     # Streamlit web app
-├── sms-spam-detection.ipynb   # Cleaning, EDA, preprocessing, and training notebook
+sms-scam-detector/
+├── app.py                     # Main Streamlit classifier page
+├── pages/
+│   └── Testing_Dashboard.py   # Multi-page Streamlit testing dashboard
 ├── data/
 │   └── spam.csv               # SMS spam dataset
-├── model.pkl                  # Saved MultinomialNB classifier
+├── sms-spam-detection.ipynb   # Cleaning, EDA, preprocessing, and training notebook
+├── model.pkl                  # Fitted MultinomialNB model
 ├── vectorizer.pkl             # Fitted TfidfVectorizer (max_features=3000)
-└── requirements.txt           # App dependencies
+├── requirements.txt           # App dependencies
+└── README.md
 ```
 
 ## Getting started
 
-You'll need Python 3. The notebook metadata shows Python 3.13, and the pickle files were saved with scikit-learn 1.7.2 (loading them on a newer version prints a version warning, though regenerating them fixes that too).
+You'll need Python 3. The notebook metadata shows Python 3.13, and both `.pkl` files were saved with scikit-learn 1.7.2. If you run with a newer scikit-learn version you'll get a version warning when loading them.
 
-Create and activate a virtual environment:
+Clone the repo and set up a virtual environment:
 
 ```bash
+git clone https://github.com/yash-sharma2004/sms-scam-detector.git
+cd sms-scam-detector
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 ```
 
-`requirements.txt` currently has `sklearn` instead of `scikit-learn`, which fails to install the library on newer pip versions. Install the app packages directly instead:
+Install the app dependencies:
 
 ```bash
-pip install streamlit nltk scikit-learn
+pip install -r requirements.txt
 ```
 
-If you plan to run the notebook as well, install the extra packages it uses:
+If you want to run `sms-spam-detection.ipynb` too, install the extra notebook libraries:
 
 ```bash
 pip install numpy pandas matplotlib seaborn wordcloud xgboost jupyter
 ```
 
-Then download the NLTK resources that `app.py` needs. The app doesn't download them automatically:
+No environment variables or API keys are required. The app downloads NLTK's `punkt`, `punkt_tab`, and `stopwords` data automatically when it starts, so you just need an internet connection on the first run.
 
-```bash
-python -c "import nltk; nltk.download('punkt'); nltk.download('punkt_tab'); nltk.download('stopwords')"
-```
+## Usage
 
-There aren't any environment variables or API keys to set.
-
-## Running it
+Start the Streamlit app:
 
 ```bash
 streamlit run app.py
 ```
 
-Paste a message into the text box and click "Predict" to see "Spam" or "Not Spam".
+The main page lets you paste a message and click "Predict". To track your own test cases, open **Testing Dashboard** from the Streamlit sidebar:
 
-### Note on `model.pkl`
+1. Paste an SMS and click "Predict SMS" to see the label and confidence score.
+2. Pick the actual label ("Spam" or "Not Spam") and click "Save Test Result".
+3. Once you have saved results, the page shows metrics, a confusion matrix, the history table, and a "Download Testing Report" button.
 
-The current `model.pkl` in the repo is an unfitted `MultinomialNB` object (147 bytes), so clicking "Predict" will raise a `NotFittedError`. In the notebook, `mnb = MultinomialNB()` is re-initialized before `VotingClassifier` and `StackingClassifier`, and both clone estimators internally instead of fitting `mnb` in place before it gets pickled.
-
-To get a working model, run `sms-spam-detection.ipynb` and call `mnb.fit(X_train, y_train)` right before the last non-empty code cell dumps `vectorizer.pkl` and `model.pkl`. On the notebook's 80/20 split (`random_state=2`), `MultinomialNB` reached about 97.1% accuracy and 1.0 precision.
+Test history is stored in `st.session_state`, so it clears if you refresh or close the session.
 
 ## Contributing
 
-If you fix something or find a bug, feel free to open an issue or send a PR.
+Bug reports and PRs are welcome on [GitHub](https://github.com/yash-sharma2004/sms-scam-detector).
 
-TODO: Add a license file, dataset attribution, and repo/contact details if you publish this publicly.
+TODO: Add a license file and a source link for `data/spam.csv` if you want to credit the dataset.
